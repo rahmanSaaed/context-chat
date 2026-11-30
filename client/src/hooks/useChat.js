@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { streamChat } from '../api/chat.js';
 
-export function useChat() {
+export function useChat({ persona } = {}) {
   // messages = الـ conversation history: [{ role, content }]
   const [messages, setMessages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -24,7 +24,7 @@ export function useChat() {
       abortRef.current = new AbortController();
       try {
         await streamChat(
-          history,
+          { messages: history, persona },
           (chunk) => {
             // كل chunk بيتضاف لآخر رسالة (رسالة الـ AI)
             setMessages((prev) => {
@@ -46,7 +46,7 @@ export function useChat() {
         setIsLoading(false);
       }
     },
-    [messages, isLoading],
+    [messages, isLoading, persona],
   );
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
