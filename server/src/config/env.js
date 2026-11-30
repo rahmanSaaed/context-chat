@@ -1,0 +1,12 @@
+const REQUIRED = ['OPENAI_API_KEY', 'OPENAI_MODEL'];
+
+export function getMissingEnv() {
+  return REQUIRED.filter((name) => !process.env[name]?.trim());
+}
+
+export const env = {
+  openaiApiKey: process.env.OPENAI_API_KEY,
+  openaiModel: process.env.OPENAI_MODEL,
+  port: Number(process.env.PORT) || 3001,
+  clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+};

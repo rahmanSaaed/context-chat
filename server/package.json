@@ -1,0 +1,21 @@
+{
+  "name": "context-chat-server",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/index.js",
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "check-env": "node --env-file-if-exists=.env src/scripts/checkEnv.js"
+  },
+  "type": "module",
+  "dependencies": {
+    "@openrouter/ai-sdk-provider": "^3.1.0",
+    "ai": "^7.0.184",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  }
+}
