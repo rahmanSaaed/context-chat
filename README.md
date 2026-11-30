@@ -4,7 +4,7 @@
 
 ```
 client/  React (Vite)  → واجهة الشات، بتعرض المحادثة وتبعتها للسيرفر
-server/  Express       → بيكلم الموديل بالـ AI SDK + OpenRouter
+server/  Express       → بيكلم الموديل بالـ AI SDK + OpenAI
 ```
 
 ## Setup
@@ -13,7 +13,7 @@ server/  Express       → بيكلم الموديل بالـ AI SDK + OpenRoute
 # 1) السيرفر
 cd server
 npm install
-cp .env.example .env      # حط OPENROUTER_API_KEY و AI_MODEL
+cp .env.example .env      # حط OPENAI_API_KEY و OPENAI_MODEL
 npm run check-env         # لازم تشوف ✅ Environment is set up correctly
 npm run dev               # http://localhost:3001
 
@@ -23,8 +23,7 @@ npm install
 npm run dev               # http://localhost:5173
 ```
 
-ملاحظة: في إعدادات OpenRouter → Privacy فعّل Free endpoints و Publish prompts علشان الموديلات الـ free تشتغل.
-ده مناسب للتعلم بس، في أبلكيشن حقيقي فيه بيانات حساسة استخدم موديلات مدفوعة وسيبهم مقفولين.
+ملاحظة: الـ OpenAI API مدفوع، وكل request بيتحسب على حسابك. حط usage limit من إعدادات الـ billing في OpenAI.
 
 ## الـ Flow
 
