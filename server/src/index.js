@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { env, getMissingEnv } from './config/env.js';
 import { chatRouter } from './routes/chat.js';
+import { listPersonas, DEFAULT_PERSONA } from './services/context/systemPrompt.js';
 
 const missing = getMissingEnv();
 if (missing.length) {
@@ -14,6 +15,9 @@ app.use(cors({ origin: env.clientOrigin }));
 app.use(express.json({ limit: '1mb' }));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true, model: env.aiModel }));
+app.get('/api/personas', (_req, res) => {
+  res.json({ personas: listPersonas(), default: DEFAULT_PERSONA });
+});
 app.use('/api/chat', chatRouter);
 
 app.listen(env.port, () => {

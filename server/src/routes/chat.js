@@ -16,7 +16,7 @@ function isValidMessages(messages) {
 }
 
 chatRouter.post('/', async (req, res) => {
-  const { messages } = req.body ?? {};
+  const { messages, persona } = req.body ?? {};
 
   if (!isValidMessages(messages)) {
     return res.status(400).json({ error: 'messages must be a non-empty array of { role, content }' });
@@ -25,6 +25,7 @@ chatRouter.post('/', async (req, res) => {
   let streamError = null;
   const result = streamChat({
     messages,
+    persona,
     onError: (error) => {
       streamError = error;
       console.error('[chat] stream error:', error);

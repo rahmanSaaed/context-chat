@@ -1,13 +1,19 @@
+export async function fetchPersonas() {
+  const res = await fetch('/api/personas');
+  if (!res.ok) throw new Error('Failed to load personas');
+  return res.json(); // { personas: [{ id, label }], default }
+}
+
 /**
  * بيبعت المحادثة للـ Express ويقرا الرد كـ text stream.
- * @param {Array<{ role: string, content: string }>} messages
+ * @param {{ messages: Array<{ role: string, content: string }>, persona?: string }} payload
  * @param {(chunk: string) => void} onChunk
  */
-export async function streamChat(messages, onChunk, { signal } = {}) {
+export async function streamChat({ messages, persona }, onChunk, { signal } = {}) {
   const res = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ messages, persona }),
     signal,
   });
 
