@@ -1,9 +1,16 @@
 import { useCallback, useRef, useState } from 'react';
 import { streamChat } from '../api/chat.js';
+import initialMessages from '../data/conversation.js';
 
 export function useChat({ persona } = {}) {
   // messages = الـ conversation history: [{ role, content }]
-  const [messages, setMessages] = useState([]);
+  // بنبدأ بمحادثة جاهزة طويلة علشان نوصل لحد الـ context بسرعة
+  const [messages, setMessages] = useState(initialMessages);
+  // total = حجم المحادثة كلها، sent = اللي اتبعت فعلًا للموديل
+  const [context, setContext] = useState({
+    total: initialMessages.length,
+    sent: initialMessages.length,
+  });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const abortRef = useRef(null);
@@ -34,7 +41,7 @@ export function useChat({ persona } = {}) {
               return next;
             });
           },
-          { signal: abortRef.current.signal },
+          { signal: abortRef.current.signal, onContext: setContext },
         );
       } catch (err) {
         if (err.name === 'AbortError') return;
@@ -53,8 +60,9 @@ export function useChat({ persona } = {}) {
   const reset = useCallback(() => {
     abortRef.current?.abort();
     setMessages([]);
+    setContext({ total: 0, sent: 0 });
     setError(null);
   }, []);
 
-  return { messages, isLoading, error, sendMessage, stop, reset };
+  return { messages, isLoading, error, context, sendMessage, stop, reset };
 }

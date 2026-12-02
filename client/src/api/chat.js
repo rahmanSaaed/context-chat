@@ -8,13 +8,20 @@ export async function fetchPersonas() {
  * بيبعت المحادثة للـ Express ويقرا الرد كـ text stream.
  * @param {{ messages: Array<{ role: string, content: string }>, persona?: string }} payload
  * @param {(chunk: string) => void} onChunk
+ * @param {{ signal?: AbortSignal, onContext?: (ctx: { total: number, sent: number }) => void }} [options]
  */
-export async function streamChat({ messages, persona }, onChunk, { signal } = {}) {
+export async function streamChat({ messages, persona }, onChunk, { signal, onContext } = {}) {
   const res = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ messages, persona }),
     signal,
+  });
+
+  // العدّادات بتتحدّث حتى لو الـ request رجع error
+  onContext?.({
+    total: Number(res.headers.get('X-Context-Total')) || 0,
+    sent: Number(res.headers.get('X-Context-Sent')) || 0,
   });
 
   if (!res.ok) {
