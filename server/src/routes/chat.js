@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { streamChat } from '../services/ai.js';
 import { env } from '../config/env.js';
 import { countMessagesTokens } from '../services/context/tokens.js';
+import { getSlidingWindow } from '../services/context/slidingWindow.js';
 
 export const chatRouter = Router();
 
@@ -24,8 +25,8 @@ chatRouter.post('/', async (req, res) => {
     return res.status(400).json({ error: 'messages must be a non-empty array of { role, content }' });
   }
 
-  // لحد دلوقتي بنبعت المحادثة كلها
-  const contextMessages = messages;
+  // Sliding window: بنبعت آخر 10 رسايل بس، والمحادثة الأصلية متتغيّرش
+  const contextMessages = getSlidingWindow(messages, 10);
 
   // العدّادات: الكلاينت بيقراهم من الـ headers
   res.setHeader('X-Context-Total', messages.length);
