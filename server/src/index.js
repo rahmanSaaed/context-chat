@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import { env, getMissingEnv } from './config/env.js';
 import { chatRouter } from './routes/chat.js';
+import { summarizeRouter } from './routes/summarize.js';
 import { listPersonas, DEFAULT_PERSONA } from './services/context/systemPrompt.js';
 
 const missing = getMissingEnv();
@@ -19,6 +20,7 @@ app.get('/api/personas', (_req, res) => {
   res.json({ personas: listPersonas(), default: DEFAULT_PERSONA });
 });
 app.use('/api/chat', chatRouter);
+app.use('/api/summarize', summarizeRouter);
 
 app.listen(env.port, () => {
   console.log(`Server running on http://localhost:${env.port} (model: ${env.aiModel})`);
