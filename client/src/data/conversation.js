@@ -1,9 +1,11 @@
 // A long debugging session, preloaded so we can hit the context limit quickly.
+// The first message buries a fact (Economics at Queen's University) to test the summary:
+// after the first reply, ask "Where did I study and what did I major in?"
 const conversation = [
   {
     role: 'user',
     content:
-      "Hey, I have a React + Express app and the chat page sometimes shows an empty reply. The request finishes with status 200 but nothing renders. Where should I start?",
+      "Hey, I'm a junior web developer from Canada. Before switching to programming I studied Economics at Queen's University. I have a React + Express app and the chat page sometimes shows an empty reply. The request finishes with status 200 but nothing renders. Where should I start?",
   },
   {
     role: 'assistant',

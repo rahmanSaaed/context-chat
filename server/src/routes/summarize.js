@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { isValidMessages } from './chat.js';
-import { summarizeConversation } from '../services/context/summarize.js';
+import { generateSummary } from '../services/context/summary.js';
 import { countMessagesTokens } from '../services/context/tokens.js';
 
 export const summarizeRouter = Router();
@@ -14,7 +14,7 @@ summarizeRouter.post('/', async (req, res) => {
   }
 
   try {
-    const summary = await summarizeConversation(messages);
+    const summary = await generateSummary(messages);
     res.json({
       summary,
       // علشان نشوف التلخيص وفّر قد إيه
