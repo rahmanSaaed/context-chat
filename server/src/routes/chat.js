@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { streamChat } from '../services/ai.js';
 import { env } from '../config/env.js';
 import { countMessagesTokens } from '../services/context/tokens.js';
-import { getSlidingWindow } from '../services/context/slidingWindow.js';
+import { getTrimmedContext } from '../services/context/trimContext.js';
 
 export const chatRouter = Router();
 
@@ -25,18 +25,21 @@ chatRouter.post('/', async (req, res) => {
     return res.status(400).json({ error: 'messages must be a non-empty array of { role, content }' });
   }
 
-  // Sliding window: بنبعت آخر 10 رسايل بس، والمحادثة الأصلية متتغيّرش
-  const contextMessages = getSlidingWindow(messages, 10);
+  // الـ window = input + output، فبنسيب جزء من الـ budget للرد
+  const inputLimit = env.maxContextTokens - env.reservedOutputTokens;
+
+  // بنشيل الأقدم لحد ما ندخل في الحد (بالـ tokens مش بعدد الرسايل)
+  const contextMessages = getTrimmedContext(messages, inputLimit);
 
   // العدّادات: الكلاينت بيقراهم من الـ headers
   res.setHeader('X-Context-Total', messages.length);
   res.setHeader('X-Context-Sent', contextMessages.length);
 
-  // الـ context budget: لو اللي هيتبعت أكبر منه نرفض قبل ما نكلّم الموديل
+  // بعد القص فاضل رسالة واحدة بس، ولسه أكبر من الحد: نرفض قبل ما نكلّم الموديل
   const tokens = countMessagesTokens(contextMessages);
-  if (tokens > env.maxContextTokens) {
+  if (tokens > inputLimit) {
     return res.status(400).json({
-      error: `Your request does not fit within the model's context window (${tokens} > ${env.maxContextTokens} tokens).`,
+      error: `Your message is too long for the context window (${tokens} > ${inputLimit} tokens).`,
     });
   }
 
