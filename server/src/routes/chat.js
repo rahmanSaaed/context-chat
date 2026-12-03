@@ -34,6 +34,8 @@ chatRouter.post('/', async (req, res) => {
   // العدّادات: الكلاينت بيقراهم من الـ headers
   res.setHeader('X-Context-Total', messages.length);
   res.setHeader('X-Context-Sent', contextMessages.length);
+  res.setHeader('X-Context-Total-Tokens', countMessagesTokens(messages));
+  res.setHeader('X-Context-Sent-Tokens', countMessagesTokens(contextMessages));
 
   // بعد القص فاضل رسالة واحدة بس، ولسه أكبر من الحد: نرفض قبل ما نكلّم الموديل
   const tokens = countMessagesTokens(contextMessages);

@@ -25,7 +25,7 @@ export default function App() {
       </header>
       <MessageList messages={messages} isLoading={isLoading} />
       {error && <div className="error">⚠️ {error}</div>}
-      <ContextCounters total={context.total} sent={context.sent} />
+      <ContextCounters {...context} />
       <ChatForm onSend={sendMessage} onStop={stop} isLoading={isLoading} />
     </main>
   );

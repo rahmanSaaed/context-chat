@@ -10,6 +10,9 @@ export function useChat({ persona } = {}) {
   const [context, setContext] = useState({
     total: initialMessages.length,
     sent: initialMessages.length,
+    // الـ tokens بيحسبها السيرفر، فبتظهر بعد أول رسالة
+    totalTokens: null,
+    sentTokens: null,
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -60,7 +63,7 @@ export function useChat({ persona } = {}) {
   const reset = useCallback(() => {
     abortRef.current?.abort();
     setMessages([]);
-    setContext({ total: 0, sent: 0 });
+    setContext({ total: 0, sent: 0, totalTokens: 0, sentTokens: 0 });
     setError(null);
   }, []);
 
