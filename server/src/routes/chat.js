@@ -3,6 +3,7 @@ import { streamChat } from '../services/ai.js';
 import { env } from '../config/env.js';
 import { countMessagesTokens } from '../services/context/tokens.js';
 import { getTrimmedContext } from '../services/context/trimContext.js';
+import { getSystemPrompt } from '../services/context/systemPrompt.js';
 
 export const chatRouter = Router();
 
@@ -25,8 +26,12 @@ chatRouter.post('/', async (req, res) => {
     return res.status(400).json({ error: 'messages must be a non-empty array of { role, content }' });
   }
 
-  // الـ window = input + output، فبنسيب جزء من الـ budget للرد
-  const inputLimit = env.maxContextTokens - env.reservedOutputTokens;
+  // الـ system prompt بيتبعت مع كل request، فبيتخصم من الـ budget الأول
+  const systemTokens = countMessagesTokens([{ role: 'system', content: getSystemPrompt(persona) }]);
+
+  // الـ window = input + output، فبنسيب جزء من الـ budget للرد،
+  // واللي يفضل بعد الـ system prompt هو حد الرسايل
+  const inputLimit = env.maxContextTokens - env.reservedOutputTokens - systemTokens;
 
   // بنشيل الأقدم لحد ما ندخل في الحد (بالـ tokens مش بعدد الرسايل)
   const contextMessages = getTrimmedContext(messages, inputLimit);
@@ -34,8 +39,9 @@ chatRouter.post('/', async (req, res) => {
   // العدّادات: الكلاينت بيقراهم من الـ headers
   res.setHeader('X-Context-Total', messages.length);
   res.setHeader('X-Context-Sent', contextMessages.length);
-  res.setHeader('X-Context-Total-Tokens', countMessagesTokens(messages));
-  res.setHeader('X-Context-Sent-Tokens', countMessagesTokens(contextMessages));
+  // الأرقام دي شاملة الـ system prompt، يعني اللي بيتبعت فعلًا
+  res.setHeader('X-Context-Total-Tokens', systemTokens + countMessagesTokens(messages));
+  res.setHeader('X-Context-Sent-Tokens', systemTokens + countMessagesTokens(contextMessages));
 
   // بعد القص فاضل رسالة واحدة بس، ولسه أكبر من الحد: نرفض قبل ما نكلّم الموديل
   const tokens = countMessagesTokens(contextMessages);
