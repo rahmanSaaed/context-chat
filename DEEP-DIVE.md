@@ -35,6 +35,14 @@
 - [ ] **نقل الـ context module لـ `agent-loop` (OpenSwap):** بعد ما نخلّص السكشن، ننقل `services/context/` ونتعامل مع قاعدة الـ tool calls: كل tool call لازم يفضل معاه الـ tool result بتاعه وقت الـ trimming.
   _من: قرار "مشروع جديد ولا نكمّل؟"_
 - [ ] **الـ Privacy على OpenRouter:** نفهم الـ data policies للموديلات المدفوعة مقابل الـ free قبل أي استخدام حقيقي.
+- [ ] **عدّ الـ tokens بالأرقام الحقيقية:** نقارن عدّ `gpt-tokenizer` بالرقم اللي بيرجّعه OpenAI (`usage.inputTokens` بعد الرد، أو endpoint الـ `responses/input_tokens` قبله)، ونعرض الفرق في العدّادات.
+  _من: سؤال "بنحسب الـ tokens إزاي؟"_
+- [ ] **Compaction بتاع الـ providers:** نجرّب `context_management` مع `compact_threshold` في OpenAI (و compaction بتاع Claude)، ونقارنه بالتلخيص اللي هنعمله في الدرس 11: التحكم، والشفافية، والتكلفة.
+  _من: سؤال "ليه نعمل كده بإيدينا؟"_
+- [ ] **Rolling summary:** نطوّر الدرس 11 لملخص بحجم ثابت وأقسام ثابتة (User facts، Decisions، Current task، Open questions) بدل ملخص لملخص.
+- [ ] **Long-term memory:** الحقائق المهمة عن اليوزر تتخزن لوحدها وتتحط في الـ system prompt، ومتدخلش في التلخيص أصلًا.
+- [ ] **Eval للتحريف:** نحط كذا معلومة في أول المحادثة، ونلخّص كذا مرة ورا بعض، ونسأل عن كل واحدة.
+  _من: سؤال "الملخص هيفضل يكبر لحد إمتى؟"_
 
 ---
 
