@@ -36,13 +36,6 @@ chatRouter.post('/', async (req, res) => {
   // بنشيل الأقدم لحد ما ندخل في الحد (بالـ tokens مش بعدد الرسايل)
   const contextMessages = getTrimmedContext(messages, inputLimit);
 
-  // العدّادات: الكلاينت بيقراهم من الـ headers
-  res.setHeader('X-Context-Total', messages.length);
-  res.setHeader('X-Context-Sent', contextMessages.length);
-  // الأرقام دي شاملة الـ system prompt، يعني اللي بيتبعت فعلًا
-  res.setHeader('X-Context-Total-Tokens', systemTokens + countMessagesTokens(messages));
-  res.setHeader('X-Context-Sent-Tokens', systemTokens + countMessagesTokens(contextMessages));
-
   // بعد القص فاضل رسالة واحدة بس، ولسه أكبر من الحد: نرفض قبل ما نكلّم الموديل
   const tokens = countMessagesTokens(contextMessages);
   if (tokens > inputLimit) {
@@ -51,29 +44,32 @@ chatRouter.post('/', async (req, res) => {
     });
   }
 
+  // الرد بقى events (سطر JSON لكل event) بدل نص بس،
+  // علشان نقدر نبعت حاجات تانية جنب الرد: العدّادات، وبعدين الملخص
+  res.setHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  const send = (event) => res.write(JSON.stringify(event) + '\n');
+
+  // العدّادات (شاملة الـ system prompt، يعني اللي بيتبعت فعلًا)
+  send({
+    type: 'context',
+    total: messages.length,
+    sent: contextMessages.length,
+    totalTokens: systemTokens + countMessagesTokens(messages),
+    sentTokens: systemTokens + tokens,
+  });
+
   const result = streamChat({ messages: contextMessages, persona });
 
-  let streamError = null;
   try {
     // fullStream بيدّينا events (text-delta, error, finish...) مش نص بس
     for await (const part of result.fullStream) {
       if (part.type === 'error') throw part.error;
-      if (part.type === 'text-delta') {
-        if (!res.headersSent) {
-          res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-          res.setHeader('Cache-Control', 'no-cache');
-        }
-        res.write(part.text);
-      }
+      if (part.type === 'text-delta') send({ type: 'text', text: part.text });
     }
   } catch (error) {
-    streamError = error;
     console.error('[chat] error:', error);
-  }
-
-  // لو الإيرور حصل قبل أول chunk، نرجّع JSON error عادي
-  if (streamError && !res.headersSent) {
-    return res.status(502).json({ error: errorMessage(streamError) });
+    send({ type: 'error', error: errorMessage(error) });
   }
   res.end();
 });

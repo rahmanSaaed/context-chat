@@ -5,10 +5,13 @@ export async function fetchPersonas() {
 }
 
 /**
- * بيبعت المحادثة للـ Express ويقرا الرد كـ text stream.
+ * بيبعت المحادثة للـ Express ويقرا الرد كـ events: سطر JSON لكل event.
+ *   { type: 'context', total, sent, totalTokens, sentTokens }
+ *   { type: 'text', text }
+ *   { type: 'error', error }
  * @param {{ messages: Array<{ role: string, content: string }>, persona?: string }} payload
  * @param {(chunk: string) => void} onChunk
- * @param {{ signal?: AbortSignal, onContext?: (ctx: { total: number, sent: number, totalTokens: number, sentTokens: number }) => void }} [options]
+ * @param {{ signal?: AbortSignal, onContext?: (ctx: object) => void }} [options]
  */
 export async function streamChat({ messages, persona }, onChunk, { signal, onContext } = {}) {
   const res = await fetch('/api/chat', {
@@ -18,26 +21,32 @@ export async function streamChat({ messages, persona }, onChunk, { signal, onCon
     signal,
   });
 
-  // العدّادات بتتحدّث حتى لو الـ request رجع error
-  onContext?.({
-    total: Number(res.headers.get('X-Context-Total')) || 0,
-    sent: Number(res.headers.get('X-Context-Sent')) || 0,
-    totalTokens: Number(res.headers.get('X-Context-Total-Tokens')) || 0,
-    sentTokens: Number(res.headers.get('X-Context-Sent-Tokens')) || 0,
-  });
-
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
     throw new Error(data.error || `Request failed (${res.status})`);
   }
 
+  const handleEvent = (event) => {
+    if (event.type === 'text') onChunk(event.text);
+    else if (event.type === 'context') {
+      const { type, ...ctx } = event;
+      onContext?.(ctx);
+    } else if (event.type === 'error') throw new Error(event.error);
+  };
+
   const reader = res.body.getReader();
   const decoder = new TextDecoder();
+  let buffer = '';
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    onChunk(decoder.decode(value, { stream: true }));
+    buffer += decoder.decode(value, { stream: true });
+    // ممكن الـ chunk يقطع event في النص، فبنعالج السطور الكاملة بس
+    const lines = buffer.split('\n');
+    buffer = lines.pop();
+    for (const line of lines) if (line.trim()) handleEvent(JSON.parse(line));
   }
+  if (buffer.trim()) handleEvent(JSON.parse(buffer));
 }
 
 /**
