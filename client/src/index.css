@@ -98,3 +98,12 @@ button.ghost { background: transparent; color: #18181b; border: 1px solid #d4d4d
 .summary-header strong { font-size: 15px; }
 .summary-tokens { font-size: 13px; color: #71717a; flex: 1; }
 .summary-text { overflow-y: auto; white-space: pre-wrap; font-size: 14px; line-height: 1.6; color: #3f3f46; }
+.summary-panel summary { cursor: pointer; list-style: none; }
+.status {
+  margin: 0 16px 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 14px;
+}

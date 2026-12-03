@@ -1,18 +1,20 @@
 import { generateText } from 'ai';
 import { model } from '../ai.js';
 import { countMessagesTokens } from './tokens.js';
+import { moveSystemMessagesToInstructions } from './systemMessages.js';
 
 // Bonus من الدرس 11: system prompt بيمنع المقدمات، فالملخص بيطلع أنضف ومتقسّم
 const SUMMARY_SYSTEM_PROMPT = `You are an expert at summarizing AI conversations to preserve
 important context for future messages. When asked to summarize, do not generate any
 preamble or conclusion. Only output a summary.`;
 
-// الدرس 10: الموديل بيكمّل على آخر رسالة، فلازم آخر رسالة تبقى طلب صريح ومحدد للملخص
+// الدرس 10: الموديل بيكمّل على آخر رسالة، فلازم آخر رسالة تبقى طلب صريح ومحدد للملخص.
+// "under 150 words" علشان الملخص نفسه يدخل في الـ budget الصغير بتاع الـ demo.
 const SUMMARY_REQUEST = {
   role: 'user',
   content: `Create a concise, well-organized summary of the entire conversation so far.
 Focus on extracting key user information, important decisions, and technical details
-that might be referenced later.`,
+that might be referenced later. Keep it under 150 words.`,
 };
 
 /**
@@ -43,11 +45,14 @@ export function splitForSummary(messages, tokenTarget) {
  * generateText مش streamText: محدش بيتفرج على الملخص وهو بيتكتب، فبنستنى الرد كله.
  */
 export async function generateSummary(messages) {
+  // لو فيه ملخص قديم بين الرسايل، بيروح للـ instructions،
+  // فالملخص الجديد بيغطي القديم + الرسايل اللي بعده
+  const prompt = moveSystemMessagesToInstructions(SUMMARY_SYSTEM_PROMPT, messages);
   const { text } = await generateText({
     model,
-    instructions: SUMMARY_SYSTEM_PROMPT,
+    instructions: prompt.instructions,
     // نسخة من الرسايل، وفي آخرها طلب الملخص
-    messages: [...messages, SUMMARY_REQUEST],
+    messages: [...prompt.messages, SUMMARY_REQUEST],
   });
 
   // role: 'system' لأن الملخص مش كلام قاله اليوزر ولا الموديل،

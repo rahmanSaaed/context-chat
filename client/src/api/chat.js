@@ -6,18 +6,24 @@ export async function fetchPersonas() {
 
 /**
  * بيبعت المحادثة للـ Express ويقرا الرد كـ events: سطر JSON لكل event.
- *   { type: 'context', total, sent, totalTokens, sentTokens }
+ *   { type: 'status', status: 'summarizing' }
+ *   { type: 'summary', summary, summarizedCount, summaryTokens }
+ *   { type: 'context', total, sent, summarized, totalTokens, sentTokens }
  *   { type: 'text', text }
  *   { type: 'error', error }
- * @param {{ messages: Array<{ role: string, content: string }>, persona?: string }} payload
+ * @param {{ messages: Array<{ role: string, content: string }>, persona?: string, summary?: object | null, summarizedCount?: number }} payload
  * @param {(chunk: string) => void} onChunk
- * @param {{ signal?: AbortSignal, onContext?: (ctx: object) => void }} [options]
+ * @param {{ signal?: AbortSignal, onContext?: (ctx: object) => void, onSummary?: (s: object) => void, onStatus?: (status: string) => void }} [options]
  */
-export async function streamChat({ messages, persona }, onChunk, { signal, onContext } = {}) {
+export async function streamChat(
+  { messages, persona, summary = null, summarizedCount = 0 },
+  onChunk,
+  { signal, onContext, onSummary, onStatus } = {},
+) {
   const res = await fetch('/api/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages, persona }),
+    body: JSON.stringify({ messages, persona, summary, summarizedCount }),
     signal,
   });
 
@@ -28,7 +34,11 @@ export async function streamChat({ messages, persona }, onChunk, { signal, onCon
 
   const handleEvent = (event) => {
     if (event.type === 'text') onChunk(event.text);
-    else if (event.type === 'context') {
+    else if (event.type === 'status') onStatus?.(event.status);
+    else if (event.type === 'summary') {
+      const { type, ...s } = event;
+      onSummary?.(s);
+    } else if (event.type === 'context') {
       const { type, ...ctx } = event;
       onContext?.(ctx);
     } else if (event.type === 'error') throw new Error(event.error);

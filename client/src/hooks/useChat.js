@@ -14,6 +14,10 @@ export function useChat({ persona } = {}) {
     totalTokens: null,
     sentTokens: null,
   });
+  // الملخص اللي بيتبعت للموديل بدل أول summarizedCount رسالة.
+  // الكلاينت بيحتفظ بيه ويبعته مع كل request: { summary, summarizedCount, summaryTokens }
+  const [contextSummary, setContextSummary] = useState(null);
+  const [status, setStatus] = useState(null); // 'summarizing' وقت التلخيص
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const abortRef = useRef(null);
@@ -34,9 +38,15 @@ export function useChat({ persona } = {}) {
       abortRef.current = new AbortController();
       try {
         await streamChat(
-          { messages: history, persona },
+          {
+            messages: history,
+            persona,
+            summary: contextSummary?.summary ?? null,
+            summarizedCount: contextSummary?.summarizedCount ?? 0,
+          },
           (chunk) => {
             // كل chunk بيتضاف لآخر رسالة (رسالة الـ AI)
+            setStatus(null);
             setMessages((prev) => {
               const next = [...prev];
               const last = next.at(-1);
@@ -44,7 +54,12 @@ export function useChat({ persona } = {}) {
               return next;
             });
           },
-          { signal: abortRef.current.signal, onContext: setContext },
+          {
+            signal: abortRef.current.signal,
+            onContext: setContext,
+            onSummary: setContextSummary,
+            onStatus: setStatus,
+          },
         );
       } catch (err) {
         if (err.name === 'AbortError') return;
@@ -54,18 +69,20 @@ export function useChat({ persona } = {}) {
         setMessages((prev) => (prev.at(-1)?.content ? prev : prev.slice(0, -1)));
       } finally {
         setIsLoading(false);
+        setStatus(null);
       }
     },
-    [messages, isLoading, persona],
+    [messages, isLoading, persona, contextSummary],
   );
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
   const reset = useCallback(() => {
     abortRef.current?.abort();
     setMessages([]);
-    setContext({ total: 0, sent: 0, totalTokens: 0, sentTokens: 0 });
+    setContext({ total: 0, sent: 0, summarized: 0, totalTokens: 0, sentTokens: 0 });
+    setContextSummary(null);
     setError(null);
   }, []);
 
-  return { messages, isLoading, error, context, sendMessage, stop, reset };
+  return { messages, isLoading, error, context, contextSummary, status, sendMessage, stop, reset };
 }
