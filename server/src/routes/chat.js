@@ -9,7 +9,7 @@ export const chatRouter = Router();
 
 const VALID_ROLES = new Set(['user', 'assistant']);
 
-function isValidMessages(messages) {
+export function isValidMessages(messages) {
   return (
     Array.isArray(messages) &&
     messages.length > 0 &&

@@ -39,3 +39,18 @@ export async function streamChat({ messages, persona }, onChunk, { signal, onCon
     onChunk(decoder.decode(value, { stream: true }));
   }
 }
+
+/**
+ * بيطلب ملخص للمحادثة. الرد JSON: { summary: { role, content }, originalTokens, summaryTokens }
+ * @param {Array<{ role: string, content: string }>} messages
+ */
+export async function summarizeConversation(messages) {
+  const res = await fetch('/api/summarize', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+  return data;
+}
