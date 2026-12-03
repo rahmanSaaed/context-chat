@@ -9,4 +9,6 @@ export const env = {
   openaiModel: process.env.OPENAI_MODEL,
   port: Number(process.env.PORT) || 3001,
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  // الـ context budget بتاعنا (tokens). من غيره مفيش حد.
+  maxContextTokens: Number(process.env.MAX_CONTEXT_TOKENS) || Infinity,
 };
